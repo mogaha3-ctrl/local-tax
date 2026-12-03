@@ -1799,6 +1799,7 @@ window.SCENARIOS = {
     if (!text) { $('sayOut').innerHTML = '<div class="warnbox">상황을 한 문장으로 적어 주세요. 예) 오후 2시 20분부터 위택스 납부가 안 돼요</div>'; return; }
     const r = E.parseReport(text, new Date(), R);
     const miss = [...r.missing];
+    const josa = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'; };
     const start = r.start || new Date();
     $('f-start').value = local(start);
     R.services.forEach((s) => ($('svc-' + s.id).checked = r.services.includes(s.id)));
@@ -1806,7 +1807,7 @@ window.SCENARIOS = {
     $('f-recover').value = '';
     renderIntake(); renderDeadline();
     $('sayOut').innerHTML = `<ul>${r.found.map((x) => `<li>● ${esc(x)}</li>`).join('')}</ul>
-      ${miss.length ? `<div class="warnbox"><b>▲ 확인해 주세요</b> — ${esc(miss.join(', '))}을(를) 문장에서 찾지 못했어요.${r.start ? '' : ' 발생 일시는 지금 시각으로 넣었어요.'} 아래 항목에서 고쳐 주세요.</div>` : ''}
+      ${miss.length ? `<div class="warnbox"><b>▲ 확인해 주세요</b> — ${esc(miss.join(', '))}${miss.length ? josa(miss[miss.length - 1]) : ''} 문장에서 찾지 못했어요.${r.start ? '' : ' 발생 일시는 지금 시각으로 넣어 두었어요.'} 아래 항목에서 고쳐 주세요.</div>` : ''}
       <div class="note">문장 속 낱말을 매뉴얼 기준 낱말 사전(data/rules.js)으로 읽었어요. 외부 AI로 보내지 않으며, 판정은 아래 항목 기준입니다. 맞는지 한 번 확인해 주세요.</div>`;
   }
 
