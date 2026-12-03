@@ -89,6 +89,17 @@
     <section class="panel">
       <div class="ptitle"><h3>장애 접수</h3><span class="who">항목을 고르면 바로 판정됩니다</span></div>
       <form id="form" autocomplete="off">
+        <div class="say">
+          <label for="f-say"><b>말로 접수</b> — 상황을 한 문장으로 쓰면 아래 항목을 채워 드려요</label>
+          <textarea id="f-say" rows="2" placeholder="예) 오후 2시 20분부터 위택스 납부가 안 돼요"></textarea>
+          <div class="tabs">
+            <button type="button" id="f-parse" class="primary">문장으로 채우기</button>
+            <button type="button" class="say-ex" data-say="오후 2시 20분부터 위택스 납부가 안 돼요">예: 납부 장애</button>
+            <button type="button" class="say-ex" data-say="어제 22시부터 세종시만 취득세 신고가 안 된다고 민원이 와요">예: 한 지역</button>
+            <button type="button" class="say-ex" data-say="디도스 공격으로 위택스 전체가 30분째 접속이 안 됩니다. 기자 문의도 왔어요">예: 디도스</button>
+          </div>
+          <div id="sayOut" role="status" aria-live="polite"></div>
+        </div>
         <div class="field"><label for="f-start">발생 일시</label><input type="datetime-local" id="f-start" required></div>
         <fieldset id="f-services"><legend>안 되는 서비스</legend></fieldset>
         <div class="field"><label for="f-scope">영향 범위</label><select id="f-scope"></select></div>

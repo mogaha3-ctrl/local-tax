@@ -232,6 +232,16 @@ body.tv .gk-say{font-size:1rem}
 @media (max-width:560px){.verdict{align-items:flex-start;gap:10px;padding:16px}.gk-art{width:64px;height:64px}.verdict .gk-say::before{display:none}.alert-gk{width:72px;height:72px}}
 
 
+/* 말로 접수(문장 접수 도우미) */
+.say{border:1.5px dashed var(--accent);border-radius:12px;padding:12px;margin-bottom:14px;background:var(--panel)}
+.say label{display:block;font-size:14px;margin-bottom:6px}
+.say textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.say .tabs{margin-top:8px;flex-wrap:wrap}
+#sayOut ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+#sayOut .note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.say .tabs button.primary{background:var(--navy);color:var(--on-accent);border-color:var(--navy);font-weight:700}
+#sayOut ul{list-style:none;padding-left:2px}
+
 </style>
 </head>
 <body>
@@ -315,6 +325,17 @@ body.tv .gk-say{font-size:1rem}
     <section class="panel">
       <div class="ptitle"><h3>장애 접수</h3><span class="who">항목을 고르면 바로 판정됩니다</span></div>
       <form id="form" autocomplete="off">
+        <div class="say">
+          <label for="f-say"><b>말로 접수</b> — 상황을 한 문장으로 쓰면 아래 항목을 채워 드려요</label>
+          <textarea id="f-say" rows="2" placeholder="예) 오후 2시 20분부터 위택스 납부가 안 돼요"></textarea>
+          <div class="tabs">
+            <button type="button" id="f-parse" class="primary">문장으로 채우기</button>
+            <button type="button" class="say-ex" data-say="오후 2시 20분부터 위택스 납부가 안 돼요">예: 납부 장애</button>
+            <button type="button" class="say-ex" data-say="어제 22시부터 세종시만 취득세 신고가 안 된다고 민원이 와요">예: 한 지역</button>
+            <button type="button" class="say-ex" data-say="디도스 공격으로 위택스 전체가 30분째 접속이 안 됩니다. 기자 문의도 왔어요">예: 디도스</button>
+          </div>
+          <div id="sayOut" role="status" aria-live="polite"></div>
+        </div>
         <div class="field"><label for="f-start">발생 일시</label><input type="datetime-local" id="f-start" required></div>
         <fieldset id="f-services"><legend>안 되는 서비스</legend></fieldset>
         <div class="field"><label for="f-scope">영향 범위</label><select id="f-scope"></select></div>
@@ -489,6 +510,33 @@ window.RULES = {
     bands: [{ upTo: 1.5, name: '원활', lv: 'ok' }, { upTo: 2.0, name: '보통', lv: 'ok' }, { upTo: 3.0, name: '지체', lv: 'warn' }, { upTo: Infinity, name: '정체', lv: 'bad' }],
   },
   // 작업관리 현황 — 지연·장애가 작업 중이거나 작업 직후(recentHours 이내)면 '작업 영향 가능'을 먼저 표시
+  // 문장 접수 도우미: 담당자가 쓴 한 문장에서 접수 항목을 읽어 내는 낱말 사전(외부 AI 없이 규칙으로 인식)
+  // 순서대로 확인하며, 앞에서 찾은 낱말이 뒤의 낱말을 덮지 않도록 서비스마다 따로 찾는다
+  parse: {
+    services: [
+      { id: 'seoul',  words: ['서울시 통합발급', '서울 통합발급', '통합발급'] },
+      { id: 'acq',    words: ['취득세', '등록면허세', '취득신고'] },
+      { id: 'pay',    words: ['납부', '가상계좌', '카드결제', '카드 결제'] },
+      { id: 'cert',   words: ['제증명', '증명서', '납세증명', '과세증명', '증명 발급'] },
+      { id: 'seize',  words: ['압류해제', '압류 해제'] },
+      { id: 'nts',    words: ['국세 연계', '지방소득세', '홈택스'] },
+      { id: 'family', words: ['가족관계', '등기부'] },
+      { id: 'refund', words: ['환급'] },
+      { id: 'ledger', words: ['대장정비', '재산세 대장', '통계'] },
+      { id: 'claim',  words: ['경정청구', '세무대리인', '대행승인'] },
+    ],
+    full: ['위택스 전체', '전체가 안', '전체 장애', '전면 중단', '접속이 안', '접속 불가', '접속불가', '먹통', '아예 안'],
+    fullServices: ['acq', 'pay', 'cert', 'seize'],          // 전체 장애인데 서비스 이름이 없으면 중요 대민서비스 전체로 본다
+    partial: ['일부 지역', '일부 동', '일부 읍', '일부 면', '일부에서만'],
+    single: /([가-힣]{1,6}(?:특별자치시|특별자치도|광역시|특별시|시|군|구|도))\s*(?:만|에서만|지역만|쪽만)/,
+    causes: [
+      { id: 'cyber',    words: ['디도스', 'ddos', '해킹', '랜섬', '침해', '공격'] },
+      { id: 'infra',    words: ['정전', '전원', '항온항습', '화재', '누수'] },
+      { id: 'link',     words: ['연계기관', '금융결제원', '정부24', '은행', '카드사'] },
+      { id: 'internal', words: ['과부하', '서버', 'db', '데이터베이스', '프로그램 오류', '작업', '패치', '배포'] },
+    ],
+    media: ['기자', '언론', '보도', '취재'],
+  },
   work: {
     types: ['정기점검', '업데이트', '장애조치'], recentHours: 12,
     hint: '진행 중이거나 막 끝난 작업이 있습니다. 작업 담당에게 먼저 확인하고, 필요하면 작업 중단·되돌리기(롤백)를 검토하세요.',
@@ -1288,7 +1336,55 @@ window.SCENARIOS = {
     return hit.length ? hit : null;
   }
 
-  const api = { speedLevel, regionConcentrated, workImpact, drillMetrics, classify, timeline, deadline, fill, fullText, hm, ymd, addMin, diagnoseRegion, vcmp, matchAdvisory };
+  /**
+   * 문장 접수 도우미 — 한 문장에서 접수 항목(발생 시각·서비스·범위·원인·전체 장애·언론)을 읽어 낸다.
+   * 외부 AI 없이 rules.parse 낱말 사전으로 인식하고, 못 찾은 항목은 missing에 담아 사람이 확인하게 한다.
+   */
+  function parseReport(text, now, rules) {
+    const P = rules.parse, t = String(text || ''), low = t.toLowerCase();
+    const has = (ws) => ws.some((w) => low.includes(w.toLowerCase()));
+    const out = { start: null, services: [], scope: 'national', cause: 'unknown', full: false, media: false, found: [], missing: [] };
+    // ① 발생 시각
+    let day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const md = t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/) || t.match(/(?:^|\s)(\d{1,2})\.\s?(\d{1,2})\.(?!\d)/);
+    if (md) day = new Date(now.getFullYear(), +md[1] - 1, +md[2]);
+    else if (/어제/.test(t)) day = addMin(day, -1440);
+    const ago = t.match(/(\d+)\s*(분|시간)\s*(?:전|째)/);
+    const hm1 = t.match(/(\d{1,2}):(\d{2})/);
+    const hm2 = t.match(/(오전|오후|새벽|저녁|밤)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/);
+    if (hm1 || hm2) {
+      let h, m;
+      if (hm1) { h = +hm1[1]; m = +hm1[2]; } else { h = +hm2[2]; m = hm2[4] ? 30 : +(hm2[3] || 0); if (/오후|저녁|밤/.test(hm2[1] || '') && h < 12) h += 12; }
+      out.start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+      out.found.push('발생 ' + fullText(out.start));
+    } else if (ago) {
+      out.start = addMin(now, -(+ago[1]) * (ago[2] === '시간' ? 60 : 1));
+      out.found.push('발생 ' + fullText(out.start) + `(${ago[0]} 기준)`);
+    } else if (/방금|지금|조금 전/.test(t)) { out.start = new Date(now); out.found.push('발생 지금'); }
+    else out.missing.push('발생 시각');
+    // ② 서비스
+    P.services.forEach((s) => { if (has(s.words)) out.services.push(s.id); });
+    if (out.services.includes('seoul')) out.services = out.services.filter((id) => id !== 'cert');
+    // ③ 전체 장애
+    if (has(P.full)) {
+      out.full = true; out.found.push('위택스 전체 장애');
+      if (!out.services.length) { out.services = [...P.fullServices]; out.found.push('서비스 이름이 없어 중요 대민서비스 전체로 봄'); }
+    }
+    const names = out.services.map((id) => rules.services.find((s) => s.id === id).name);
+    if (names.length) out.found.push('서비스: ' + names.join(', ')); else out.missing.push('안 되는 서비스');
+    // ④ 영향 범위
+    const sg = t.match(P.single);
+    if (has(P.partial)) { out.scope = 'partial'; out.found.push('범위: 단일 지자체 일부 지역'); }
+    else if (sg) { out.scope = 'single'; out.found.push(`범위: ${sg[1]}만(단일 지자체)`); }
+    // ⑤ 원인
+    const c = P.causes.find((x) => has(x.words));
+    if (c) { out.cause = c.id; out.found.push('원인: ' + rules.causes.find((x) => x.id === c.id).name); }
+    // ⑥ 언론
+    if (has(P.media)) { out.media = true; out.found.push('언론 보도·취재 있음'); }
+    return out;
+  }
+
+  const api = { parseReport, speedLevel, regionConcentrated, workImpact, drillMetrics, classify, timeline, deadline, fill, fullText, hm, ymd, addMin, diagnoseRegion, vcmp, matchAdvisory };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1696,6 +1792,24 @@ window.SCENARIOS = {
     sampleElapsed = i.elapsed; renderIntake(); renderDeadline(); sampleElapsed = null;
   }
 
+
+  // ── 말로 접수: 한 문장 → 접수 항목(규칙 기반, 외부 AI 미사용) ──
+  function fillFromSentence() {
+    const text = $('f-say').value.trim();
+    if (!text) { $('sayOut').innerHTML = '<div class="warnbox">상황을 한 문장으로 적어 주세요. 예) 오후 2시 20분부터 위택스 납부가 안 돼요</div>'; return; }
+    const r = E.parseReport(text, new Date(), R);
+    const miss = [...r.missing];
+    const start = r.start || new Date();
+    $('f-start').value = local(start);
+    R.services.forEach((s) => ($('svc-' + s.id).checked = r.services.includes(s.id)));
+    $('f-scope').value = r.scope; $('f-cause').value = r.cause; $('f-full').checked = r.full; $('f-media').checked = r.media;
+    $('f-recover').value = '';
+    renderIntake(); renderDeadline();
+    $('sayOut').innerHTML = `<ul>${r.found.map((x) => `<li>● ${esc(x)}</li>`).join('')}</ul>
+      ${miss.length ? `<div class="warnbox"><b>▲ 확인해 주세요</b> — ${esc(miss.join(', '))}을(를) 문장에서 찾지 못했어요.${r.start ? '' : ' 발생 일시는 지금 시각으로 넣었어요.'} 아래 항목에서 고쳐 주세요.</div>` : ''}
+      <div class="note">문장 속 낱말을 매뉴얼 기준 낱말 사전(data/rules.js)으로 읽었어요. 외부 AI로 보내지 않으며, 판정은 아래 항목 기준입니다. 맞는지 한 번 확인해 주세요.</div>`;
+  }
+
   // ── 긴급 경보(재난문자형): 위급=깜빡임+상승 알림음, 긴급=띵동 알림음, 안전안내=띠 알림 ──
   // 거슬리는 사이렌 대신 맑은 종소리 신호음(선율은 data/rules.js의 melodies, 음원 파일 없음)
   const Alarm = {
@@ -1854,7 +1968,10 @@ window.SCENARIOS = {
   $('f-recover').addEventListener('input', renderDeadline);
   $('f-now').addEventListener('click', () => { $('f-start').value = local(new Date()); renderIntake(); });
   $('f-sample').addEventListener('click', fillSample);
-  $('f-reset').addEventListener('click', () => { $('form').reset(); $('f-recover').value = ''; renderIntake(); renderDeadline(); });
+  $('f-parse').addEventListener('click', fillFromSentence);
+  document.querySelectorAll('.say-ex').forEach((b) => b.addEventListener('click', () => { $('f-say').value = b.dataset.say; fillFromSentence(); }));
+  $('f-say').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fillFromSentence(); } });
+  $('f-reset').addEventListener('click', () => { $('form').reset(); $('f-recover').value = ''; $('sayOut').innerHTML = ''; renderIntake(); renderDeadline(); });
   loadHolidays(new Date().getFullYear()); loadHolidays(2026);
   const hash = location.hash.replace('#', '');
   $('adv-run').addEventListener('click', runAdvisory);

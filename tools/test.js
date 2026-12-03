@@ -73,5 +73,23 @@ const dm = E.drillMetrics([{ id: 'notice', time: '14:00', done: true }, { id: 'a
 check('훈련: 공격 → 차단까지 걸린 분', dm.block, 3);
 check('훈련: 종료 전이면 전체 소요는 기록 전', dm.total, null);
 
+// ── 문장 접수 도우미(규칙 기반 문장 인식) ──
+const NOW = new Date('2026-12-03T15:00');
+const pr = (t) => E.parseReport(t, NOW, R);
+const p1 = pr('오후 2시 20분부터 위택스 납부가 안 돼요');
+check('문장: "오후 2시 20분" → 14:20', E.hm(p1.start), '14:20');
+check('문장: "납부" → 지방세 납부', p1.services.join(), 'pay');
+check('문장 → 그대로 판정: 평일 14:20 납부 불가 → 유형', E.classify({ ...p1 }, R, H).type, 1);
+const p2 = pr('어제 22시부터 세종시만 취득세 신고가 안 된다고 민원이 와요');
+check('문장: "어제 22시" → 12.2. 22:00', E.ymd(p2.start) + ' ' + E.hm(p2.start), '2026-12-02 22:00');
+check('문장: "세종시만" → 단일 지자체', p2.scope, 'single');
+const p3 = pr('디도스 공격으로 위택스 전체가 30분째 접속이 안 됩니다. 기자 문의도 왔어요');
+check('문장: "30분째" → 14:30 발생', E.hm(p3.start), '14:30');
+check('문장: 전체 장애 + 서비스 이름 없음 → 중요 대민서비스 4종', p3.services.length, 4);
+check('문장: "디도스" → 사이버침해', p3.cause, 'cyber');
+check('문장: "기자" → 언론 대응', p3.media, true);
+check('문장: "금융결제원"은 납부로 오인하지 않음', pr('10:05 환급이 안 됨, 금융결제원 연계 문제').services.join(), 'refund');
+check('문장: 시각이 없으면 "발생 시각" 확인 요청', pr('서울시 통합발급이 안 됩니다').missing.join(), '발생 시각');
+
 console.log(fail ? `\n${fail}건 실패` : '\n모두 통과');
 process.exit(fail ? 1 : 0);

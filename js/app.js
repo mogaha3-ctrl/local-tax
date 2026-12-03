@@ -399,6 +399,24 @@
     sampleElapsed = i.elapsed; renderIntake(); renderDeadline(); sampleElapsed = null;
   }
 
+
+  // ── 말로 접수: 한 문장 → 접수 항목(규칙 기반, 외부 AI 미사용) ──
+  function fillFromSentence() {
+    const text = $('f-say').value.trim();
+    if (!text) { $('sayOut').innerHTML = '<div class="warnbox">상황을 한 문장으로 적어 주세요. 예) 오후 2시 20분부터 위택스 납부가 안 돼요</div>'; return; }
+    const r = E.parseReport(text, new Date(), R);
+    const miss = [...r.missing];
+    const start = r.start || new Date();
+    $('f-start').value = local(start);
+    R.services.forEach((s) => ($('svc-' + s.id).checked = r.services.includes(s.id)));
+    $('f-scope').value = r.scope; $('f-cause').value = r.cause; $('f-full').checked = r.full; $('f-media').checked = r.media;
+    $('f-recover').value = '';
+    renderIntake(); renderDeadline();
+    $('sayOut').innerHTML = `<ul>${r.found.map((x) => `<li>● ${esc(x)}</li>`).join('')}</ul>
+      ${miss.length ? `<div class="warnbox"><b>▲ 확인해 주세요</b> — ${esc(miss.join(', '))}을(를) 문장에서 찾지 못했어요.${r.start ? '' : ' 발생 일시는 지금 시각으로 넣었어요.'} 아래 항목에서 고쳐 주세요.</div>` : ''}
+      <div class="note">문장 속 낱말을 매뉴얼 기준 낱말 사전(data/rules.js)으로 읽었어요. 외부 AI로 보내지 않으며, 판정은 아래 항목 기준입니다. 맞는지 한 번 확인해 주세요.</div>`;
+  }
+
   // ── 긴급 경보(재난문자형): 위급=깜빡임+상승 알림음, 긴급=띵동 알림음, 안전안내=띠 알림 ──
   // 거슬리는 사이렌 대신 맑은 종소리 신호음(선율은 data/rules.js의 melodies, 음원 파일 없음)
   const Alarm = {
@@ -557,7 +575,10 @@
   $('f-recover').addEventListener('input', renderDeadline);
   $('f-now').addEventListener('click', () => { $('f-start').value = local(new Date()); renderIntake(); });
   $('f-sample').addEventListener('click', fillSample);
-  $('f-reset').addEventListener('click', () => { $('form').reset(); $('f-recover').value = ''; renderIntake(); renderDeadline(); });
+  $('f-parse').addEventListener('click', fillFromSentence);
+  document.querySelectorAll('.say-ex').forEach((b) => b.addEventListener('click', () => { $('f-say').value = b.dataset.say; fillFromSentence(); }));
+  $('f-say').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fillFromSentence(); } });
+  $('f-reset').addEventListener('click', () => { $('form').reset(); $('f-recover').value = ''; $('sayOut').innerHTML = ''; renderIntake(); renderDeadline(); });
   loadHolidays(new Date().getFullYear()); loadHolidays(2026);
   const hash = location.hash.replace('#', '');
   $('adv-run').addEventListener('click', runAdvisory);

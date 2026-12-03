@@ -200,7 +200,55 @@
     return hit.length ? hit : null;
   }
 
-  const api = { speedLevel, regionConcentrated, workImpact, drillMetrics, classify, timeline, deadline, fill, fullText, hm, ymd, addMin, diagnoseRegion, vcmp, matchAdvisory };
+  /**
+   * 문장 접수 도우미 — 한 문장에서 접수 항목(발생 시각·서비스·범위·원인·전체 장애·언론)을 읽어 낸다.
+   * 외부 AI 없이 rules.parse 낱말 사전으로 인식하고, 못 찾은 항목은 missing에 담아 사람이 확인하게 한다.
+   */
+  function parseReport(text, now, rules) {
+    const P = rules.parse, t = String(text || ''), low = t.toLowerCase();
+    const has = (ws) => ws.some((w) => low.includes(w.toLowerCase()));
+    const out = { start: null, services: [], scope: 'national', cause: 'unknown', full: false, media: false, found: [], missing: [] };
+    // ① 발생 시각
+    let day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const md = t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/) || t.match(/(?:^|\s)(\d{1,2})\.\s?(\d{1,2})\.(?!\d)/);
+    if (md) day = new Date(now.getFullYear(), +md[1] - 1, +md[2]);
+    else if (/어제/.test(t)) day = addMin(day, -1440);
+    const ago = t.match(/(\d+)\s*(분|시간)\s*(?:전|째)/);
+    const hm1 = t.match(/(\d{1,2}):(\d{2})/);
+    const hm2 = t.match(/(오전|오후|새벽|저녁|밤)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/);
+    if (hm1 || hm2) {
+      let h, m;
+      if (hm1) { h = +hm1[1]; m = +hm1[2]; } else { h = +hm2[2]; m = hm2[4] ? 30 : +(hm2[3] || 0); if (/오후|저녁|밤/.test(hm2[1] || '') && h < 12) h += 12; }
+      out.start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+      out.found.push('발생 ' + fullText(out.start));
+    } else if (ago) {
+      out.start = addMin(now, -(+ago[1]) * (ago[2] === '시간' ? 60 : 1));
+      out.found.push('발생 ' + fullText(out.start) + `(${ago[0]} 기준)`);
+    } else if (/방금|지금|조금 전/.test(t)) { out.start = new Date(now); out.found.push('발생 지금'); }
+    else out.missing.push('발생 시각');
+    // ② 서비스
+    P.services.forEach((s) => { if (has(s.words)) out.services.push(s.id); });
+    if (out.services.includes('seoul')) out.services = out.services.filter((id) => id !== 'cert');
+    // ③ 전체 장애
+    if (has(P.full)) {
+      out.full = true; out.found.push('위택스 전체 장애');
+      if (!out.services.length) { out.services = [...P.fullServices]; out.found.push('서비스 이름이 없어 중요 대민서비스 전체로 봄'); }
+    }
+    const names = out.services.map((id) => rules.services.find((s) => s.id === id).name);
+    if (names.length) out.found.push('서비스: ' + names.join(', ')); else out.missing.push('안 되는 서비스');
+    // ④ 영향 범위
+    const sg = t.match(P.single);
+    if (has(P.partial)) { out.scope = 'partial'; out.found.push('범위: 단일 지자체 일부 지역'); }
+    else if (sg) { out.scope = 'single'; out.found.push(`범위: ${sg[1]}만(단일 지자체)`); }
+    // ⑤ 원인
+    const c = P.causes.find((x) => has(x.words));
+    if (c) { out.cause = c.id; out.found.push('원인: ' + rules.causes.find((x) => x.id === c.id).name); }
+    // ⑥ 언론
+    if (has(P.media)) { out.media = true; out.found.push('언론 보도·취재 있음'); }
+    return out;
+  }
+
+  const api = { parseReport, speedLevel, regionConcentrated, workImpact, drillMetrics, classify, timeline, deadline, fill, fullText, hm, ymd, addMin, diagnoseRegion, vcmp, matchAdvisory };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
