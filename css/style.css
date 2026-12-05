@@ -194,7 +194,7 @@ body.tv #drillPanel,body.tv #workPanel{display:none!important}
 /* 캐릭터 「골키퍼」(골든타임 키퍼) — data/mascot.js */
 .brand{display:flex;gap:10px;align-items:center}
 .brand-gk svg{display:block}
-.gk-art{flex:none;width:120px;height:120px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.08))}
+.gk-art{flex:none;width:120px;height:120px}
 .gk-art svg{display:block;width:100%;height:100%}
 .gk-say{position:relative;display:inline-block;margin:10px 0 0!important;padding:8px 14px;border-radius:14px;background:var(--panel);border:2px solid var(--c,var(--navy));font-size:.95rem;line-height:1.45;color:var(--ink)}
 .gk-say b{color:var(--c,var(--navy));margin-right:4px}
@@ -221,6 +221,18 @@ body.tv #drillPanel,body.tv #workPanel{display:none!important}
 body.tv .gk-art{width:min(18vw,200px);height:min(18vw,200px)}
 body.tv .gk-say{font-size:1rem}
 @media (max-width:560px){.verdict{align-items:flex-start;gap:10px;padding:16px}.gk-art{width:64px;height:64px}.verdict .gk-say::before{display:none}.alert-gk{width:72px;height:72px}}
+
+/* 골키퍼 입체(3D) 표현 — 빛·그림자는 data/mascot.js(toy3d), 움직임은 여기 */
+@property --gkidle{syntax:'<angle>';inherits:true;initial-value:0deg}
+.gk3d{overflow:visible;filter:drop-shadow(0 6px 5px rgba(20,30,60,.22)) drop-shadow(0 1px 1px rgba(20,30,60,.18))}
+.gk-art,.alert-gk{position:relative;transform:perspective(520px) rotateX(var(--gkrx,0deg)) rotateY(calc(var(--gkry,0deg) + var(--gkidle)));transition:transform .25s ease-out}
+.gk-art::after,.alert-gk::after{content:"";position:absolute;left:22%;right:22%;bottom:-4%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,30,60,.28),transparent);z-index:-1;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .gk-art,.alert-gk{animation:gkturn 7s ease-in-out infinite}
+  .gk3d .eyeb,.gk3d .eyec{transform-box:fill-box;transform-origin:50% 50%;animation:gkblink 5.2s infinite}
+}
+@keyframes gkturn{0%,100%{--gkidle:-9deg}50%{--gkidle:9deg}}
+@keyframes gkblink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
 
 
 /* 말로 접수(문장 접수 도우미) */

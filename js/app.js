@@ -569,6 +569,22 @@
   $('scenarioTabs').innerHTML = Object.entries(S).map(([k, s]) => `<button id="sc-${k}" data-s="${k}">${esc(s.tab)}</button>`).join('');
   document.querySelectorAll('#scenarioTabs button').forEach((b) => b.addEventListener('click', () => { renderBoard(b.dataset.s); boardAlert(b.dataset.s); }));
   $('brandGk').innerHTML = M.svg('hero', 46, `${M.name}(${M.full})`); gkFill();
+  // 골키퍼가 마우스 쪽으로 몸을 살짝 돌림(입체감). 움직임 줄이기 설정이면 하지 않음
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let raf = 0;
+    addEventListener('pointermove', (ev) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        document.querySelectorAll('.gk-art, .alert-gk').forEach((el) => {
+          const r = el.getBoundingClientRect(); if (!r.width) return;
+          const dx = (ev.clientX - (r.left + r.width / 2)) / innerWidth, dy = (ev.clientY - (r.top + r.height / 2)) / innerHeight;
+          el.style.setProperty('--gkry', `${Math.max(-1, Math.min(1, dx * 2)) * 18}deg`);
+          el.style.setProperty('--gkrx', `${Math.max(-1, Math.min(1, -dy * 2)) * 10}deg`);
+        });
+      });
+    }, { passive: true });
+  }
   document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   buildForm();
   $('form').addEventListener('input', renderIntake);

@@ -1,6 +1,7 @@
 /*
  * 캐릭터 「골키퍼」(골든타임 키퍼) — 지방세시스템의 골든타임을 지키는 수문장
  * - 직접 그린 원본 캐릭터(SVG). 화면·슬라이드·영상에서 같은 그림을 씁니다.
+ * - 입체(3D) 재질: toy3d()가 빛·그림자·반사광을 덧입힘. 화면에서는 눈 깜빡임·마우스 따라 기울기(css/style.css)
  * - 상황판 7개 화면과 1:1: normal·warn·bad·threat·breach·region·drill (+ hero 대표 이미지)
  * - 영상용 개별 파일: node tools/export-mascot.js → assets/mascot/*.svg
  * - 설정집(말투·대사·영상 활용): docs/mascot.md
@@ -74,6 +75,35 @@
     drill: () => body(eyes() + blush + whistle, mitt(52, 160, 20, -10) + mitt(160, 186, 18, 0), { jersey: '#7c3aed', num: '훈련' }) + cone,
   };
 
+
+  // ── 입체(3D) 장난감 재질: 그라데이션 공 몸통·유리구슬 눈·고무 장갑·반사광·부드러운 그림자 ──
+  //    (같은 그림 위에 빛과 그림자만 덧입힘. 한 화면에 여러 개가 있어도 섞이지 않게 그림마다 id를 따로 붙임)
+  const DEFS3D = `<defs><radialGradient id="tyBall" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff3a6"/><stop offset=".3" stop-color="#ffdc3f"/><stop offset=".68" stop-color="#f9c21a"/><stop offset=".92" stop-color="#e6a100"/><stop offset="1" stop-color="#cf8a00"/></radialGradient><radialGradient id="tyAO" cx="62%" cy="72%" r="62%"><stop offset=".6" stop-color="#8a4a00" stop-opacity="0"/><stop offset="1" stop-color="#7a3f00" stop-opacity=".32"/></radialGradient><linearGradient id="tyJersey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a64b0"/><stop offset=".45" stop-color="#22437f"/><stop offset="1" stop-color="#0e1f40"/></linearGradient><linearGradient id="tyJerseyP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a77bff"/><stop offset=".45" stop-color="#7c3aed"/><stop offset="1" stop-color="#3f1590"/></linearGradient><radialGradient id="tyGlove" cx="34%" cy="26%" r="85%"><stop offset="0" stop-color="#e2ffb8"/><stop offset=".3" stop-color="#a8e266"/><stop offset=".7" stop-color="#7fc23e"/><stop offset="1" stop-color="#4c8a1c"/></radialGradient><linearGradient id="tyCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d1dd"/></linearGradient><radialGradient id="tyEye" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#4b5d86"/><stop offset=".55" stop-color="#1a2440"/><stop offset="1" stop-color="#05080f"/></radialGradient><radialGradient id="tyMouth" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#6a2232"/><stop offset="1" stop-color="#1c0a12"/></radialGradient><filter id="tyB3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter><filter id="tyB6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="tyB1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter><filter id="tyDrop" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.5"/><feOffset dx="1.5" dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><clipPath id="tyClip"><circle cx="120" cy="135" r="72"/></clipPath></defs>`;
+  const SHADE3D = `<g clip-path="url(#tyClip)"><circle cx="120" cy="135" r="72" fill="url(#tyAO)"/><path d="M178 92 A72 72 0 0 1 186 168" stroke="#fff3c8" stroke-width="7" fill="none" stroke-linecap="round" opacity=".55" filter="url(#tyB3)"/><ellipse cx="62" cy="168" rx="18" ry="30" fill="#ffd36a" opacity=".18" filter="url(#tyB6)"/></g><ellipse cx="90" cy="84" rx="28" ry="15" transform="rotate(-28 90 84)" fill="#fff" opacity=".7" filter="url(#tyB6)"/><ellipse cx="84" cy="80" rx="9" ry="5" transform="rotate(-28 84 80)" fill="#fff" opacity=".95" filter="url(#tyB1)"/>`;
+  let uid = 0;
+  const toy3d = (a) => {
+    a = DEFS3D + a;
+    a = a.replace('<circle cx="120" cy="135" r="72" fill="#F7C531"/>', '<circle cx="120" cy="135" r="72" fill="url(#tyBall)"/>');
+    a = a.split('fill="#1f3a6b"/>').join('fill="url(#tyJersey)"/>').replace('A72 72 0 0 1 50.04 152 Z" fill="#7c3aed"/>', 'A72 72 0 0 1 50.04 152 Z" fill="url(#tyJerseyP)"/>');
+    a = a.replace('<circle cx="120" cy="135" r="72" fill="none" stroke="#c98c00" stroke-width="5"/>',
+      '<circle cx="120" cy="135" r="72" fill="none" stroke="#9a5f00" stroke-width="1.6" opacity=".55"/>' + SHADE3D);
+    a = a.replace(/<circle cx="(\d+)" cy="(\d+)" r="(9|11)" fill="#1f2a44"\/>/g, '<circle class="eyeb" cx="$1" cy="$2" r="$3" fill="url(#tyEye)"/>');
+    a = a.replace(/<circle cx="(\d+)" cy="(\d+)" r="3" fill="#fff"\/>/g, (m, x, y) =>
+      `<circle class="eyec" cx="${x}" cy="${y}" r="3.6" fill="#fff"/><circle class="eyec" cx="${x - 5}" cy="${+y + 8}" r="1.5" fill="#fff" opacity=".8"/>`);
+    a = a.split('fill="#f39a7a" opacity=".7"/>').join('fill="#ff8f7a" opacity=".55" filter="url(#tyB3)"/>');
+    a = a.replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="#8fd14f" stroke="#4f8f1f" stroke-width="4"\/>/g, (m, x, y, w, h) => {
+      [x, y, w, h] = [x, y, w, h].map(Number);
+      return m.replace('fill="#8fd14f" stroke="#4f8f1f" stroke-width="4"', 'fill="url(#tyGlove)" stroke="#3f7a14" stroke-width="2.2" filter="url(#tyDrop)"') +
+        `<ellipse cx="${(x + w * 0.33).toFixed(1)}" cy="${(y + h * 0.24).toFixed(1)}" rx="${(w * 0.2).toFixed(1)}" ry="${(h * 0.12).toFixed(1)}" fill="#fff" opacity=".6" filter="url(#tyB1)"/>`;
+    });
+    a = a.replace(/(<rect [^>]*?)fill="#fff" stroke="#4f8f1f" stroke-width="3"\/>/g, '$1fill="url(#tyCuff)" stroke="#3f7a14" stroke-width="2"/>');
+    a = a.split('stroke="#4f8f1f" stroke-width="3"/>').join('stroke="#3f7a14" stroke-width="2.4" opacity=".75"/>');
+    a = a.replace('<text x=', '<text filter="url(#tyDrop)" x=');
+    a = a.replace('<circle cx="150" cy="172" r="9" fill="#fff"/>', '<circle cx="150" cy="172" r="9" fill="url(#tyCuff)" filter="url(#tyDrop)"/>');
+    const n = ++uid;
+    return a.replace(/(id="|url\(#)ty/g, `$1ty${n}`);
+  };
+
   window.MASCOT = {
     name: '골키퍼',
     full: '골든타임 키퍼',
@@ -93,9 +123,9 @@
     byScenario: { normal: 'normal', now: 'warn', threat: 'threat', breach: 'breach', region: 'region', drill: 'drill', out: 'bad' },
     byLevel: { ok: 'normal', warn: 'warn', bad: 'bad', threat: 'threat', drill: 'drill' },
     svg(state, size = 120, title) {
-      const art = (ART[state] || ART.hero)();
+      const art = toy3d((ART[state] || ART.hero)());
       const t = title || `${this.name} — ${(this.states[state] || this.states.hero).label}`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 240 240" role="img" aria-label="${t}"><title>${t}</title>${art}</svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 240 240" overflow="visible" class="gk3d" role="img" aria-label="${t}"><title>${t}</title>${art}</svg>`;
     },
   };
 })();
