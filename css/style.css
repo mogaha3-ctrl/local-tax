@@ -263,3 +263,14 @@ body.tv .gk-say{font-size:1rem}
 body.tour-alert .alert-overlay{background:transparent}
 @media (prefers-reduced-motion:reduce){.tour-spot{transition:none}}
 body.tv .tour-btn{display:none}
+/* 둘러보기 — 진행 점·노란 강조 테두리 */
+.tour-spot{box-shadow:0 0 0 3px #f5c542,0 0 0 7px rgba(245,197,66,.35),0 0 0 9999px rgba(8,14,28,.58)}
+.tour-hd{flex:1;min-width:0}
+.tour-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tour-dots{display:flex;gap:4px;flex:none}
+.tour-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s}
+.tour-dots i.done{background:#f5c542;opacity:.55}
+.tour-dots i.on{width:18px;background:#f5c542}
+.tour-card{border-radius:18px;padding:18px 18px 14px}
+.tour-card h2{font-size:1.12rem}
+.tour-actions button.primary{padding:9px 18px;border-radius:10px;font-size:.95rem}

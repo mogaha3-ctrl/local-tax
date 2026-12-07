@@ -36,9 +36,9 @@
   function build() {
     box = document.createElement('div'); box.className = 'tour-spot'; box.setAttribute('aria-hidden', 'true');
     card = document.createElement('div'); card.className = 'tour-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'false'); card.setAttribute('aria-labelledby', 'tourTitle');
-    card.innerHTML = `<div class="tour-head"><span class="tour-gk" aria-hidden="true"></span><div><p class="tour-step"></p><h2 id="tourTitle"></h2></div></div>
+    card.innerHTML = `<div class="tour-head"><span class="tour-gk" aria-hidden="true"></span><div class="tour-hd"><div class="tour-meta"><p class="tour-step"></p><span class="tour-dots" aria-hidden="true"></span></div><h2 id="tourTitle"></h2></div></div>
       <p class="tour-text" aria-live="polite"></p>
-      <div class="tour-actions"><button type="button" data-t="end" class="tour-skip">그만 보기</button><span></span>
+      <div class="tour-actions"><button type="button" data-t="end" class="tour-skip">끝내기</button><span></span>
       <button type="button" data-t="prev">이전</button><button type="button" data-t="next" class="primary">다음</button></div>`;
     document.body.append(box, card);
     card.addEventListener('click', (e) => { const t = e.target.closest('[data-t]'); if (!t) return; ({ prev: () => go(i - 1), next: () => go(i + 1), end: end })[t.dataset.t](); });
@@ -73,11 +73,12 @@
     i = n; const s = STEPS[i];
     try { s.run && s.run(); } catch (e) { /* 둘러보기가 앱을 멈추지 않게 */ }
     card.querySelector('.tour-gk').innerHTML = M.svg(s.gk || 'hero', 56);
-    card.querySelector('.tour-step').textContent = `3분 둘러보기 ${i + 1} / ${STEPS.length}`;
+    card.querySelector('.tour-step').textContent = `3분 둘러보기 · ${i + 1}/${STEPS.length}`;
+    card.querySelector('.tour-dots').innerHTML = STEPS.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('');
     card.querySelector('#tourTitle').textContent = s.title;
     card.querySelector('.tour-text').textContent = s.text;
     card.querySelector('[data-t="prev"]').disabled = i === 0;
-    card.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? '둘러보기 끝' : '다음';
+    card.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? '둘러보기 끝 ✓' : '다음 ▶';
     document.body.classList.toggle('tour-alert', !!(s.target && s.target === '.alert-card'));
     // 대상이 화면에 보이도록 스크롤한 뒤 위치를 잡음(경보창·모션 대기)
     setTimeout(() => {
